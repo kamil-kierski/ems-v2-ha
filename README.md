@@ -1,33 +1,33 @@
-# EMS v2 for Home Assistant (PL)
+# EMS v2 for Home Assistant (EN)
 
-Inteligentne nocne ładowanie baterii dla taryfy G12W, oparte o:
-- profil godzinowy zużycia,
-- prognozę PV godzinową,
-- korektę prognozy z historycznej accuracy,
-- planowanie tak, aby SOC o 06:00 wystarczył do 22:00.
+Intelligent overnight battery charging for G12W tariff, based on:
+- hourly consumption profile,
+- hourly PV forecast,
+- forecast correction from historical accuracy,
+- planning so SOC at 06:00 is enough until 22:00.
 
-## Struktura
-- `packages/ems_v2_intelligent.yaml` – główna logika EMS.
-- `scripts/get_solcast_hourly.py` – parser godzinowej prognozy Solcast.
-- `scripts/get_load_profile.py` – profil zużycia z `statistics` HA.
-- `scripts/ems_hourly_stats.py` – statystyki godzinowe i porównanie forecast vs actual.
-- `scripts/get_forecast_accuracy_profile.py` – rolling profil accuracy i współczynnik korekty.
-- `scripts/save_daily_accuracy.py` – zapis dziennej accuracy.
-- `lovelace/ems_v2_dashboard.yaml` – dashboard EMS.
+## Structure
+- `packages/ems_v2_intelligent.yaml` - main EMS logic.
+- `scripts/get_solcast_hourly.py` - Solcast hourly forecast parser.
+- `scripts/get_load_profile.py` - consumption profile from HA `statistics`.
+- `scripts/ems_hourly_stats.py` - hourly stats and forecast-vs-actual comparison.
+- `scripts/get_forecast_accuracy_profile.py` - rolling accuracy profile and correction factor.
+- `scripts/save_daily_accuracy.py` - daily accuracy persistence.
+- `lovelace/ems_v2_dashboard.yaml` - EMS dashboard.
 
-## Wymagania
-- Home Assistant (YAML mode lub pakiety przez `packages`),
-- baza SQLite `home-assistant_v2.db`,
-- encje Huawei/Solcast zgodne z użytymi ID w plikach.
+## Requirements
+- Home Assistant (YAML mode or packages via `packages`),
+- SQLite database `home-assistant_v2.db`,
+- Huawei/Solcast entities matching IDs used in these files.
 
-## Instalacja
-1. Skopiuj pliki do `/config`:
+## Installation
+1. Copy files into `/config`:
    - `packages/ems_v2_intelligent.yaml` -> `/config/packages/`
    - `scripts/*.py` -> `/config/scripts/`
    - `lovelace/ems_v2_dashboard.yaml` -> `/config/lovelace/`
-2. Dodaj/zweryfikuj w `configuration.yaml`:
+2. Add/verify in `configuration.yaml`:
    - `homeassistant: packages: !include_dir_named packages`
-3. Zrestartuj Home Assistant.
+3. Restart Home Assistant.
 
-## Uwaga
-ID encji i `device_id` inwertera są środowiskowe. Przed wdrożeniem podmień je pod swoją instalację.
+## Note
+Entity IDs and inverter `device_id` are environment-specific. Adjust them before deployment.

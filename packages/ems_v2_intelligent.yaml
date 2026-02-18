@@ -781,10 +781,10 @@ automation:
             {% endif %}
       - service: persistent_notification.create
         data:
-          title: "EMS: Zaplanowano ladowanie"
+          title: "EMS: Charging scheduled"
           message: >
             {% if states('sensor.ems_v2_is_weekend_skip_night') | lower == 'true' %}
-              Noc weekendowa (pt->sob lub sob->nd): ladowanie z sieci pominiete.
+              Weekend night (Fri->Sat or Sat->Sun): grid charging skipped.
             {% else %}
               Start: {{ states('sensor.ems_v2_optimal_charge_start_time') }},
               Target: {{ states('sensor.ems_v2_target_soc') }}%,
@@ -844,7 +844,7 @@ automation:
           power: "{{ states('input_number.ems_v2_max_charge_power_kw') | float(5) * 1000 | int }}"
       - service: persistent_notification.create
         data:
-          title: "EMS: Ladowanie z sieci"
+          title: "EMS: Grid charging"
           message: "Forcible charge do {{ [states('input_number.ems_v2_battery_max_soc') | int(95), states('sensor.ems_v2_target_soc') | int(30)] | min }}% @ {{ states('input_number.ems_v2_max_charge_power_kw') }}kW"
 
   - id: ems_v2_stop_grid_charge
@@ -863,8 +863,8 @@ automation:
           device_id: "55e0c78b0e3707991869d32edec74c12"
       - service: persistent_notification.create
         data:
-          title: "EMS: Koniec ladowania"
-          message: "Forcible charge zatrzymany o 06:00"
+          title: "EMS: Charging end"
+          message: "Forcible charge stopped at 06:00"
 
   - id: ems_v2_stop_at_target
     alias: "EMS v2: Stop when target reached"
