@@ -1,0 +1,164 @@
+title: EMS v2
+views:
+  - title: Status
+    cards:
+      - type: entities
+        title: Główne parametry
+        entities:
+          - entity: sensor.emma_stan_pojemnosci
+            name: Stan baterii (SOC)
+          - entity: sensor.ems_v2_target_soc
+            name: Cel ładowania
+          - entity: sensor.ems_v2_energy_to_charge
+            name: Energia do naładowania
+          - entity: sensor.ems_v2_charging_duration
+            name: Czas ładowania
+          - entity: sensor.ems_v2_optimal_charge_start_time
+            name: Optymalny start
+          - entity: input_text.ems_v2_scheduled_start_time
+            name: Zaplanowany start
+
+      - type: gauge
+        entity: sensor.emma_stan_pojemnosci
+        name: Stan baterii
+        min: 0
+        max: 100
+        needle: true
+        severity:
+          green: 60
+          yellow: 30
+          red: 15
+
+      - type: entities
+        title: Decyzja o ładowaniu
+        entities:
+          - entity: binary_sensor.ems_v2_grid_charge_needed
+            name: Ładowanie potrzebne
+          - entity: binary_sensor.ems_v2_time_to_start_charging
+            name: Czas na start
+          - entity: binary_sensor.ems_v2_cheap_tariff_active
+            name: Tania taryfa
+          - entity: sensor.akumulatory_forcible_charge
+            name: Status ładowania
+          - entity: binary_sensor.ems_v2_weekend_cheap_tariff_block
+            name: Weekendowa tania taryfa
+          - entity: sensor.ems_v2_required_soc_at_06_00
+            name: Wymagany SOC o 6:00
+
+      - type: entities
+        title: Produkcja PV dziś
+        entities:
+          - entity: sensor.emma_pv_yield_today
+            name: Aktualna produkcja
+          - entity: sensor.ems_v2_solcast_today_sum
+            name: Prognoza na dziś
+          - entity: sensor.ems_v2_expected_by_now
+            name: Oczekiwane do teraz
+          - entity: sensor.ems_v2_hourly_tracking
+            name: Tracking
+          - entity: sensor.ems_v2_tracking_accuracy
+            name: Dokładność
+
+  - title: Planowanie
+    cards:
+      - type: entities
+        title: Planowanie ładowania jutro
+        entities:
+          - entity: sensor.ems_v2_soc_at_06_00_if_no_charge
+            name: SOC o 6:00 bez ładowania
+          - entity: sensor.ems_v2_forecast_factor
+            name: Korekta prognozy (historyczna)
+          - entity: sensor.ems_v2_forecast_accuracy_profile
+            name: Profil accuracy prognozy
+          - entity: sensor.ems_v2_consumption_06_00_to_22_00
+            name: Zużycie 6:00 -> 22:00
+          - entity: sensor.ems_v2_pv_forecast_06_00_to_22_00_adjusted
+            name: PV prognoza 6:00 -> 22:00 (po korekcie)
+          - entity: sensor.ems_v2_next_production_start
+            name: Start produkcji PV
+          - entity: sensor.ems_v2_consumption_06_00_to_production_start
+            name: Zużycie 6:00 -> start PV
+          - entity: sensor.ems_v2_consumption_until_06_00
+            name: Zużycie do 6:00
+          - entity: sensor.ems_v2_battery_energy_needed
+            name: Potrzebna energia jutro
+          - entity: sensor.ems_v2_required_soc_target
+            name: Wymagany cel SOC
+          - entity: sensor.ems_v2_pv_tomorrow_total
+            name: Prognoza PV jutro
+          - entity: sensor.ems_v2_charging_time_needed
+            name: Czas ładowania (h)
+
+      - type: entities
+        title: Profil godzinowy (14 dni)
+        entities:
+          - entity: sensor.ems_v2_hourly_profiler
+            name: Samowystarczalność (dziś)
+          - entity: sensor.ems_v2_load_profile
+            name: Średni profil zużycia
+          - entity: sensor.ems_v2_history_sample_count
+            name: Próbek w historii
+          - entity: sensor.ems_v2_data_quality
+            name: Jakość danych
+
+      - type: history-graph
+        title: Historia SOC (24h)
+        hours_to_show: 24
+        entities:
+          - entity: sensor.emma_stan_pojemnosci
+
+  - title: Dokładność
+    cards:
+      - type: entities
+        title: Dokładność prognoz
+        entities:
+          - entity: sensor.ems_v2_todays_forecast_accuracy
+            name: Dokładność dziś
+          - entity: sensor.ems_v2_forecast_vs_actual
+            name: Różnica prognoza-rzeczywiste
+          - entity: sensor.ems_v2_tracking_accuracy
+            name: Tracking godzinowy
+          - entity: sensor.ems_v2_self_sufficiency_today
+            name: Samowystarczalność dziś
+
+      - type: history-graph
+        title: Produkcja PV (48h)
+        hours_to_show: 48
+        entities:
+          - entity: sensor.emma_pv_yield_today
+
+  - title: Konfiguracja
+    cards:
+      - type: entities
+        title: Bateria
+        entities:
+          - entity: input_number.ems_v2_battery_capacity_kwh
+          - entity: input_number.ems_v2_battery_min_soc
+          - entity: input_number.ems_v2_battery_max_soc
+          - entity: input_number.ems_v2_battery_efficiency
+
+      - type: entities
+        title: Ładowanie
+        entities:
+          - entity: input_number.ems_v2_max_charge_power_kw
+          - entity: input_number.ems_v2_charge_buffer_minutes
+          - entity: input_number.ems_v2_safety_buffer_kwh
+          - entity: input_number.ems_v2_hysteresis
+
+      - type: entities
+        title: Prognoza
+        entities:
+          - entity: input_number.ems_v2_pv_margin
+          - entity: input_number.ems_v2_forecast_factor_bias
+          - entity: input_number.ems_v2_fallback_hourly_load
+          - entity: input_number.ems_v2_production_start_buffer_minutes
+          - entity: input_number.ems_v2_yesterday_forecast
+
+  - title: Debug
+    cards:
+      - type: entities
+        title: Debug
+        entities:
+          - entity: sensor.ems_v2_debug_info
+          - entity: sensor.ems_v2_current_battery_energy
+          - entity: sensor.ems_v2_hourly_profiler

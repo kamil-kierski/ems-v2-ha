@@ -1,0 +1,983 @@
+# =====================================================
+# EMS v2 INTELLIGENT - Fixed SQL format
+# =====================================================
+
+input_number:
+  ems_v2_battery_capacity_kwh:
+    name: "EMS v2: Battery capacity"
+    min: 1
+    max: 50
+    step: 0.5
+    initial: 21
+    unit_of_measurement: "kWh"
+    mode: box
+
+  ems_v2_battery_min_soc:
+    name: "EMS v2: Minimum SOC"
+    min: 5
+    max: 30
+    step: 1
+    initial: 15
+    unit_of_measurement: "%"
+    mode: box
+
+  ems_v2_battery_max_soc:
+    name: "EMS v2: Maximum SOC"
+    min: 80
+    max: 100
+    step: 1
+    initial: 90
+    unit_of_measurement: "%"
+    mode: box
+
+  ems_v2_battery_efficiency:
+    name: "EMS v2: Round-trip efficiency"
+    min: 0.80
+    max: 1.0
+    step: 0.01
+    initial: 0.92
+    mode: box
+
+  ems_v2_max_charge_power_kw:
+    name: "EMS v2: Max charging power (kW)"
+    min: 1
+    max: 10
+    step: 0.5
+    initial: 5
+    unit_of_measurement: "kW"
+    mode: box
+
+  ems_v2_pv_margin:
+    name: "EMS v2: PV forecast margin"
+    min: -0.30
+    max: 0.10
+    step: 0.05
+    initial: -0.15
+    mode: box
+
+  ems_v2_forecast_factor_bias:
+    name: "EMS v2: Forecast factor bias"
+    min: -0.20
+    max: 0.20
+    step: 0.01
+    initial: 0
+    mode: box
+
+  ems_v2_safety_buffer_kwh:
+    name: "EMS v2: Safety buffer energy"
+    min: 0
+    max: 10
+    step: 0.5
+    initial: 2
+    unit_of_measurement: "kWh"
+    mode: box
+
+  ems_v2_charge_buffer_minutes:
+    name: "EMS v2: Charging time buffer"
+    min: 0
+    max: 60
+    step: 5
+    initial: 15
+    unit_of_measurement: "min"
+    mode: box
+
+  ems_v2_production_start_buffer_minutes:
+    name: "EMS v2: Production start buffer"
+    min: 0
+    max: 120
+    step: 5
+    initial: 30
+    unit_of_measurement: "min"
+    mode: box
+
+  ems_v2_last_target_soc:
+    name: "EMS v2: Last target SOC"
+    min: 0
+    max: 100
+    step: 1
+    initial: 15
+    unit_of_measurement: "%"
+    mode: box
+
+  ems_v2_hysteresis:
+    name: "EMS v2: Hysteresis"
+    min: 0
+    max: 10
+    step: 1
+    initial: 5
+    unit_of_measurement: "%"
+    mode: box
+
+  ems_v2_fallback_hourly_load:
+    name: "EMS v2: Fallback hourly load"
+    min: 0.1
+    max: 3
+    step: 0.1
+    initial: 0.6
+    unit_of_measurement: "kWh"
+    mode: box
+
+  ems_v2_skip_weekends:
+    name: "EMS v2: Skip weekend charging"
+    min: 0
+    max: 1
+    step: 1
+    initial: 1
+    mode: box
+
+  ems_v2_yesterday_forecast:
+    name: "EMS v2: Yesterday's forecast for today"
+    min: 0
+    max: 100
+    step: 0.01
+    initial: 0
+    unit_of_measurement: "kWh"
+    mode: box
+
+input_text:
+  ems_v2_forecast_history:
+    name: "EMS v2: Forecast history (JSON)"
+    max: 255
+    initial: "[]"
+
+  ems_v2_scheduled_start_time:
+    name: "EMS v2: Scheduled start time"
+    max: 10
+    initial: "none"
+
+
+
+
+
+command_line:
+  - sensor:
+      name: "EMS v2: Solcast hourly forecast"
+      unique_id: ems_v2_solcast_hourly
+      command: "python3 /config/scripts/get_solcast_hourly.py"
+      scan_interval: 1800
+      value_template: "{{ value_json.tomorrow_total_kwh }}"
+      unit_of_measurement: "kWh"
+      json_attributes:
+        - today
+        - tomorrow
+        - today_remaining_kwh
+        - tomorrow_total_kwh
+
+  - sensor:
+      name: "EMS v2: Load profile"
+      unique_id: ems_v2_load_profile
+      command: "python3 /config/scripts/get_load_profile.py"
+      scan_interval: 3600
+      value_template: "{{ value_json.total_daily_kwh }}"
+      unit_of_measurement: "kWh"
+      json_attributes:
+        - profile
+        - sample_count
+        - hours_with_data
+
+  - sensor:
+      name: "EMS v2: Hourly profiler"
+      unique_id: ems_v2_hourly_profiler
+      command: "python3 /config/scripts/ems_hourly_stats.py"
+      scan_interval: 900
+      value_template: "{{ value_json.today_self_sufficiency_pct }}"
+      unit_of_measurement: "%"
+      json_attributes:
+        - today_actual_production_kwh
+        - today_actual_consumption_kwh
+        - forecast_today_total_kwh
+        - forecast_tomorrow_total_kwh
+        - forecast_vs_actual_today_kwh
+        - forecast_accuracy_today_pct
+        - sample_hours_14d
+        - today_peak_pv_hour
+        - today_peak_pv_w
+        - today_peak_load_hour
+        - today_peak_load_w
+        - today_production_kwh
+        - today_consumption_kwh
+        - today_pv_max_w
+        - today_load_max_w
+        - profile_production_kwh_14d
+        - profile_consumption_kwh_14d
+        - profile_pv_max_w_14d
+        - profile_load_max_w_14d
+        - forecast_today_kwh
+        - forecast_tomorrow_kwh
+        - forecast_hourly_diff_today_kwh
+        - forecast_hourly_accuracy_today_pct
+        - generated_at
+
+  - sensor:
+      name: "EMS v2: Forecast accuracy profile"
+      unique_id: ems_v2_forecast_accuracy_profile
+      command: "python3 /config/scripts/get_forecast_accuracy_profile.py"
+      scan_interval: 3600
+      value_template: "{{ value_json.recommended_factor }}"
+      json_attributes:
+        - sample_days
+        - avg_accuracy_pct
+        - avg_ratio
+        - median_ratio
+        - p25_ratio
+        - recommended_factor
+        - generated_at
+
+
+sql:
+  - name: "EMS v2: History sample count"
+    db_url: sqlite:////config/home-assistant_v2.db
+    query: >
+      SELECT COUNT(*) as cnt
+      FROM statistics 
+      WHERE metadata_id = (SELECT id FROM statistics_meta WHERE statistic_id = 'sensor.emma_moc_obciazenia')
+      AND start_ts > strftime('%s', 'now', '-14 days')
+    column: "cnt"
+
+
+template:
+  - sensor:
+      - name: "EMS v2: PV tomorrow total"
+        unique_id: ems_v2_pv_tomorrow_total
+        unit_of_measurement: "kWh"
+        state: >
+          {% set margin = states('input_number.ems_v2_pv_margin') | float(-0.15) %}
+          {% set raw = states('sensor.ems_v2_solcast_hourly_forecast') | float(0) %}
+          {{ (raw * (1 + margin)) | round(2) }}
+
+      - name: "EMS v2: Forecast factor"
+        unique_id: ems_v2_forecast_factor
+        state: >
+          {% set base = states('sensor.ems_v2_forecast_accuracy_profile') | float(0.85) %}
+          {% set bias = states('input_number.ems_v2_forecast_factor_bias') | float(0) %}
+          {{ [1.05, [0.5, base + bias] | max] | min | round(3) }}
+
+      - name: "EMS v2: Current battery energy"
+        unique_id: ems_v2_current_battery_kwh
+        unit_of_measurement: "kWh"
+        state: >
+          {% set soc = states('sensor.emma_stan_pojemnosci') | float(0) / 100 %}
+          {% set capacity = states('input_number.ems_v2_battery_capacity_kwh') | float(21) %}
+          {{ (soc * capacity) | round(2) }}
+
+      - name: "EMS v2: Next production start"
+        unique_id: ems_v2_next_production_start
+        state: >
+          {% set sunrise_ts = as_timestamp(state_attr('sun.sun', 'next_rising')) %}
+          {% set buffer = states('input_number.ems_v2_production_start_buffer_minutes') | int(30) %}
+          {% set ns = namespace(sunrise_total=420, first=-1) %}
+          {% if sunrise_ts %}
+            {% set sh = sunrise_ts | timestamp_custom('%H', true) | int(7) %}
+            {% set sm = sunrise_ts | timestamp_custom('%M', true) | int(0) %}
+            {% set ns.sunrise_total = sh * 60 + sm + buffer %}
+          {% endif %}
+          {% set fc = state_attr('sensor.ems_v2_solcast_hourly_forecast', 'today') if now().hour < 12 else state_attr('sensor.ems_v2_solcast_hourly_forecast', 'tomorrow') %}
+          {% if fc %}
+            {% for h in range(24) %}
+              {% set key = '%02d' | format(h) %}
+              {% if ns.first == -1 and (fc.get(key, 0) | float(0)) >= 0.15 %}
+                {% set ns.first = h * 60 %}
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+          {% set start_total = ns.sunrise_total %}
+          {% if ns.first != -1 and ns.first > start_total %}
+            {% set start_total = ns.first %}
+          {% endif %}
+          {% set start_total = [1439, [360, start_total] | max] | min %}
+          {{ '%02d:%02d' | format((start_total // 60) | int, (start_total % 60) | int) }}
+
+      - name: "EMS v2: Consumption 06:00 to production start"
+        unique_id: ems_v2_consumption_0600_to_production_start
+        unit_of_measurement: "kWh"
+        state: >
+          {% set prod = states('sensor.ems_v2_next_production_start') %}
+          {% set parts = prod.split(':') if prod not in ['unknown', 'unavailable', 'none', ''] else ['07', '00'] %}
+          {% set end_h = parts[0] | int(7) %}
+          {% set end_m = parts[1] | int(0) %}
+          {% set end_total = end_h * 60 + end_m %}
+          {% set load_profile_raw = state_attr('sensor.ems_v2_load_profile', 'profile') %}
+          {% set load_profile = load_profile_raw if load_profile_raw else {} %}
+          {% set fallback = states('input_number.ems_v2_fallback_hourly_load') | float(0.6) %}
+          {% if end_total <= 360 %}
+            0
+          {% else %}
+            {% set end_h_clamped = [23, [6, end_h] | max] | min %}
+            {% set ns = namespace(total=0) %}
+            {% for h in range(6, end_h_clamped) %}
+              {% set key = '%02d' | format(h) %}
+              {% set ns.total = ns.total + (load_profile.get(key, fallback) | float(fallback)) %}
+            {% endfor %}
+            {% if end_h_clamped >= 6 and end_m > 0 %}
+              {% set key = '%02d' | format(end_h_clamped) %}
+              {% set hour_load = load_profile.get(key, fallback) | float(fallback) %}
+              {% set ns.total = ns.total + (hour_load * (end_m / 60)) %}
+            {% endif %}
+            {{ ns.total | round(2) }}
+          {% endif %}
+
+      - name: "EMS v2: Consumption 06:00 to 22:00"
+        unique_id: ems_v2_consumption_0600_to_2200
+        unit_of_measurement: "kWh"
+        state: >
+          {% set load_profile_raw = state_attr('sensor.ems_v2_load_profile', 'profile') %}
+          {% set load_profile = load_profile_raw if load_profile_raw else {} %}
+          {% set fallback = states('input_number.ems_v2_fallback_hourly_load') | float(0.6) %}
+          {% set ns = namespace(total=0) %}
+          {% for h in range(6, 22) %}
+            {% set key = '%02d' | format(h) %}
+            {% set ns.total = ns.total + (load_profile.get(key, fallback) | float(fallback)) %}
+          {% endfor %}
+          {{ ns.total | round(2) }}
+
+      - name: "EMS v2: PV forecast 06:00 to 22:00 adjusted"
+        unique_id: ems_v2_pv_forecast_0600_to_2200_adjusted
+        unit_of_measurement: "kWh"
+        state: >
+          {% set pv_forecast = state_attr('sensor.ems_v2_solcast_hourly_forecast', 'tomorrow') or {} %}
+          {% set pv_margin = states('input_number.ems_v2_pv_margin') | float(-0.15) %}
+          {% set factor = states('sensor.ems_v2_forecast_factor') | float(0.85) %}
+          {% set ns = namespace(total=0) %}
+          {% for h in range(6, 22) %}
+            {% set key = '%02d' | format(h) %}
+            {% set pv_raw = pv_forecast.get(key, 0) | float(0) %}
+            {% set pv_adj = [0, pv_raw * (1 + pv_margin) * factor] | max %}
+            {% set ns.total = ns.total + pv_adj %}
+          {% endfor %}
+          {{ ns.total | round(2) }}
+
+      - name: "EMS v2: Required SOC at 06:00"
+        unique_id: ems_v2_required_soc_at_0600
+        unit_of_measurement: "%"
+        state: >
+          {% set capacity = states('input_number.ems_v2_battery_capacity_kwh') | float(21) %}
+          {% set min_soc = states('input_number.ems_v2_battery_min_soc') | float(15) %}
+          {% set max_soc = states('input_number.ems_v2_battery_max_soc') | float(95) %}
+          {% set efficiency = states('input_number.ems_v2_battery_efficiency') | float(0.92) %}
+          {% set pv_margin = states('input_number.ems_v2_pv_margin') | float(-0.15) %}
+          {% set fallback_load = states('input_number.ems_v2_fallback_hourly_load') | float(0.6) %}
+          {% set factor = states('sensor.ems_v2_forecast_factor') | float(0.85) %}
+          {% set load_profile_raw = state_attr('sensor.ems_v2_load_profile', 'profile') %}
+          {% set load_profile = load_profile_raw if load_profile_raw else {} %}
+          {% set pv_forecast = state_attr('sensor.ems_v2_solcast_hourly_forecast', 'tomorrow') or {} %}
+          {% set ns = namespace(balance=0, min_balance=0) %}
+          {% for h in range(6, 22) %}
+            {% set h_str = '%02d' | format(h) %}
+            {% set load = load_profile.get(h_str, fallback_load) | float(fallback_load) %}
+            {% set pv_raw = pv_forecast.get(h_str, 0) | float(0) %}
+            {% set pv_adj = [0, pv_raw * (1 + pv_margin) * factor] | max %}
+            {% set net = load - pv_adj %}
+            {% if net > 0 %}
+              {% set ns.balance = ns.balance - (net / efficiency) %}
+            {% else %}
+              {% set ns.balance = ns.balance + ((-net) * efficiency) %}
+            {% endif %}
+            {% if ns.balance < ns.min_balance %}
+              {% set ns.min_balance = ns.balance %}
+            {% endif %}
+          {% endfor %}
+          {% set day_need = 0 - ns.min_balance %}
+          {% set safety = states('input_number.ems_v2_safety_buffer_kwh') | float(2) %}
+          {% set required = min_soc + ((day_need + safety) / capacity * 100) %}
+          {{ [max_soc, [min_soc, required] | max] | min | round(0) }}
+
+      - name: "EMS v2: Consumption until 06:00"
+        unique_id: ems_v2_consumption_until_0600
+        unit_of_measurement: "kWh"
+        state: >
+          {% set load_profile_raw = state_attr('sensor.ems_v2_load_profile', 'profile') %}
+          {% set load_profile = load_profile_raw if load_profile_raw else {} %}
+          {% set fallback = states('input_number.ems_v2_fallback_hourly_load') | float(0.6) %}
+          {% set pv_today = state_attr('sensor.ems_v2_solcast_hourly_forecast', 'today') or {} %}
+          {% set pv_margin = states('input_number.ems_v2_pv_margin') | float(-0.15) %}
+          {% set efficiency = states('input_number.ems_v2_battery_efficiency') | float(0.92) %}
+          {% set current_hour = now().hour %}
+          {% set ns = namespace(consumption=0) %}
+          {% if current_hour < 6 %}
+            {% for h in range(current_hour, 6) %}
+              {% set h_str = '%02d' | format(h) %}
+              {% set load = load_profile.get(h_str, fallback) | float(fallback) %}
+              {% set ns.consumption = ns.consumption + (load / efficiency) %}
+            {% endfor %}
+          {% else %}
+            {% for h in range(current_hour, 24) %}
+              {% set h_str = '%02d' | format(h) %}
+              {% set load = load_profile.get(h_str, fallback) | float(fallback) %}
+              {% set pv = (pv_today.get(h_str, 0) | float(0)) * (1 + pv_margin) %}
+              {% set net = load - pv %}
+              {% if net > 0 %}
+                {% set ns.consumption = ns.consumption + (net / efficiency) %}
+              {% endif %}
+            {% endfor %}
+            {% for h in range(0, 6) %}
+              {% set h_str = '%02d' | format(h) %}
+              {% set load = load_profile.get(h_str, fallback) | float(fallback) %}
+              {% set ns.consumption = ns.consumption + (load / efficiency) %}
+            {% endfor %}
+          {% endif %}
+          {{ ns.consumption | round(2) }}
+
+      - name: "EMS v2: SOC at 06:00 if no charge"
+        unique_id: ems_v2_soc_at_0600_no_charge
+        unit_of_measurement: "%"
+        state: >
+          {% set current_soc = states('sensor.emma_stan_pojemnosci') | float(0) %}
+          {% set capacity = states('input_number.ems_v2_battery_capacity_kwh') | float(21) %}
+          {% set consumption = states('sensor.ems_v2_consumption_until_06_00') | float(0) %}
+          {% set soc_drop = (consumption / capacity * 100) %}
+          {% set projected = current_soc - soc_drop %}
+          {{ [100, [0, projected] | max] | min | round(1) }}
+
+      - name: "EMS v2: Battery energy needed"
+        unique_id: ems_v2_battery_energy_needed
+        unit_of_measurement: "kWh"
+        state: >
+          {% set efficiency = states('input_number.ems_v2_battery_efficiency') | float(0.92) %}
+          {% set pv_margin = states('input_number.ems_v2_pv_margin') | float(-0.15) %}
+          {% set fallback_load = states('input_number.ems_v2_fallback_hourly_load') | float(0.6) %}
+          {% set factor = states('sensor.ems_v2_forecast_factor') | float(0.85) %}
+          {% set load_profile_raw = state_attr('sensor.ems_v2_load_profile', 'profile') %}
+          {% set load_profile = load_profile_raw if load_profile_raw else {} %}
+          {% set pv_forecast = state_attr('sensor.ems_v2_solcast_hourly_forecast', 'tomorrow') or {} %}
+          {% set ns = namespace(balance=0, min_balance=0) %}
+          {% for h in range(6, 22) %}
+            {% set h_str = '%02d' | format(h) %}
+            {% set load = load_profile.get(h_str, fallback_load) | float(fallback_load) %}
+            {% set pv_raw = pv_forecast.get(h_str, 0) | float(0) %}
+            {% set pv_adj = [0, pv_raw * (1 + pv_margin) * factor] | max %}
+            {% set net = load - pv_adj %}
+            {% if net > 0 %}
+              {% set ns.balance = ns.balance - (net / efficiency) %}
+            {% else %}
+              {% set ns.balance = ns.balance + ((-net) * efficiency) %}
+            {% endif %}
+            {% if ns.balance < ns.min_balance %}
+              {% set ns.min_balance = ns.balance %}
+            {% endif %}
+          {% endfor %}
+          {{ (0 - ns.min_balance) | round(2) }}
+
+      - name: "EMS v2: Required SOC target"
+        unique_id: ems_v2_required_soc_target
+        unit_of_measurement: "%"
+        state: >
+          {% set min_soc = states('input_number.ems_v2_battery_min_soc') | float(15) %}
+          {% set max_soc = states('input_number.ems_v2_battery_max_soc') | float(95) %}
+          {% set morning_required = states('sensor.ems_v2_required_soc_at_06_00') | float(min_soc) %}
+          {{ [max_soc, [min_soc, morning_required] | max] | min | round(0) }}
+
+      - name: "EMS v2: Target SOC"
+        unique_id: ems_v2_target_soc
+        unit_of_measurement: "%"
+        state: >
+          {% set required = states('sensor.ems_v2_required_soc_target') | float(15) %}
+          {% set last = states('input_number.ems_v2_last_target_soc') | float(15) %}
+          {% set hysteresis = states('input_number.ems_v2_hysteresis') | float(5) %}
+          {% set min_soc = states('input_number.ems_v2_battery_min_soc') | float(15) %}
+          {% if last < min_soc %}
+            {{ [min_soc, required] | max | round(0) }}
+          {% elif (required - last) | abs < hysteresis %}
+            {{ [min_soc, last] | max | round(0) }}
+          {% else %}
+            {{ [min_soc, required] | max | round(0) }}
+          {% endif %}
+
+      - name: "EMS v2: Energy to charge"
+        unique_id: ems_v2_energy_to_charge
+        unit_of_measurement: "kWh"
+        state: >
+          {% set soc_at_0600 = states('sensor.ems_v2_soc_at_06_00_if_no_charge') | float(0) %}
+          {% set min_soc = states('input_number.ems_v2_battery_min_soc') | float(15) %}
+          {% set effective_start_soc = [min_soc, soc_at_0600] | max %}
+          {% set target_soc = states('sensor.ems_v2_target_soc') | float(15) %}
+          {% set capacity = states('input_number.ems_v2_battery_capacity_kwh') | float(21) %}
+          {% set efficiency = states('input_number.ems_v2_battery_efficiency') | float(0.92) %}
+          {% set soc_diff = target_soc - effective_start_soc %}
+          {% if soc_diff > 0 %}
+            {{ ((soc_diff / 100 * capacity) / efficiency) | round(2) }}
+          {% else %}
+            0
+          {% endif %}
+
+      - name: "EMS v2: Charging time needed"
+        unique_id: ems_v2_charging_time_needed
+        unit_of_measurement: "h"
+        state: >
+          {% set energy = states('sensor.ems_v2_energy_to_charge') | float(0) %}
+          {% set power = states('input_number.ems_v2_max_charge_power_kw') | float(5) %}
+          {% set buffer_min = states('input_number.ems_v2_charge_buffer_minutes') | float(15) %}
+          {% if energy > 0 and power > 0 %}
+            {{ (energy / power + buffer_min / 60) | round(2) }}
+          {% else %}
+            0
+          {% endif %}
+
+      - name: "EMS v2: Charging duration"
+        unique_id: ems_v2_charging_duration_formatted
+        state: >
+          {% set hours_decimal = states('sensor.ems_v2_charging_time_needed') | float(0) %}
+          {% if hours_decimal > 0 %}
+            {% set total_minutes = (hours_decimal * 60) | int %}
+            {% set hours = (total_minutes // 60) | int %}
+            {% set minutes = (total_minutes % 60) | int %}
+            {{ '%dh %02dm' | format(hours, minutes) }}
+          {% else %}
+            0h 00m
+          {% endif %}
+
+      - name: "EMS v2: Optimal charge start time"
+        unique_id: ems_v2_optimal_charge_start_time
+        state: >
+          {% set hours_needed = states('sensor.ems_v2_charging_time_needed') | float(0) %}
+          {% set energy_to_charge = states('sensor.ems_v2_energy_to_charge') | float(0) %}
+          {% if energy_to_charge <= 0 %}
+            none
+          {% else %}
+            {% set end_minutes = 6 * 60 %}
+            {% set charge_minutes = (hours_needed * 60) | int %}
+            {% set start_minutes = end_minutes - charge_minutes %}
+            {% if start_minutes < 0 %}
+              {% set start_minutes = start_minutes + 1440 %}
+            {% endif %}
+            {% set earliest_start = 22 * 60 %}
+            {% if start_minutes < earliest_start and start_minutes >= 6 * 60 %}
+              {% set start_minutes = earliest_start %}
+            {% endif %}
+            {% set start_hour = (start_minutes // 60) | int %}
+            {% set start_min = (start_minutes % 60) | int %}
+            {{ '%02d:%02d' | format(start_hour, start_min) }}
+          {% endif %}
+
+      - name: "EMS v2: Is weekend skip night"
+        unique_id: ems_v2_is_weekend_skip_night
+        state: >
+          {% set skip_weekends = states('input_number.ems_v2_skip_weekends') | int(1) %}
+          {% if skip_weekends == 0 %}
+            false
+          {% else %}
+            {% set dow = now().weekday() %}
+            {% set hour = now().hour %}
+            {{ (dow == 4 and hour >= 22) or (dow == 5 and hour < 6) or (dow == 5 and hour >= 22) or (dow == 6 and hour < 6) }}
+          {% endif %}
+
+      - name: "EMS v2: Data quality"
+        unique_id: ems_v2_data_quality
+        state: >
+          {% set samples = states('sensor.ems_v2_history_sample_count') | int(0) %}
+          {% if samples >= 168 %}excellent{% elif samples >= 72 %}good{% elif samples >= 24 %}fair{% else %}building{% endif %}
+
+      - name: "EMS v2: Today's PV actual"
+        unique_id: ems_v2_today_pv_actual
+        unit_of_measurement: "kWh"
+        state: "{{ states('sensor.emma_pv_yield_today') | float(0) }}"
+
+      - name: "EMS v2: Self-sufficiency today"
+        unique_id: ems_v2_self_sufficiency_today
+        unit_of_measurement: "%"
+        state: >
+          {% set consumption = states('sensor.emma_zuzycie_dzisiaj') | float(0) %}
+          {% set grid_import = states('sensor.emma_supply_from_grid_today') | float(0) %}
+          {% if consumption > 0 %}
+            {% set pct = (1 - (grid_import / consumption)) * 100 %}
+            {{ [100, [0, pct] | max] | min | round(1) }}
+          {% else %}
+            0
+          {% endif %}
+
+      - name: "EMS v2: Debug info"
+        unique_id: ems_v2_debug_info
+        state: >
+          SOC={{ states('sensor.emma_stan_pojemnosci') }}%,
+          Tgt={{ states('sensor.ems_v2_target_soc') }}%
+
+      # Accuracy tracking sensors
+      - name: "EMS v2: Todays forecast accuracy"
+        unique_id: ems_v2_forecast_accuracy_today
+        unit_of_measurement: "%"
+        state: >
+          {% set stored = states('input_number.ems_v2_yesterday_forecast') | float(0) %}
+          {% set live = state_attr('sensor.ems_v2_solcast_hourly_forecast', 'today').values() | list | sum if state_attr('sensor.ems_v2_solcast_hourly_forecast', 'today') else 0 %}
+          {% set forecast = stored if stored > 1 else live %}
+          {% set actual = states('sensor.emma_pv_yield_today') | float(0) %}
+          {% if forecast > 0 and actual > 0 %}
+            {% set error = ((actual - forecast) / forecast * 100) | abs %}
+            {{ (100 - [error, 100] | min) | round(1) }}
+          {% else %}
+            0
+          {% endif %}
+
+      - name: "EMS v2: Forecast vs Actual"
+        unique_id: ems_v2_forecast_vs_actual
+        state: >
+          {% set stored = states('input_number.ems_v2_yesterday_forecast') | float(0) %}
+          {% set live = state_attr('sensor.ems_v2_solcast_hourly_forecast', 'today').values() | list | sum if state_attr('sensor.ems_v2_solcast_hourly_forecast', 'today') else 0 %}
+          {% set forecast = stored if stored > 1 else live %}
+          {% set actual = states('sensor.emma_pv_yield_today') | float(0) %}
+          {% if forecast > 0 %}
+            {% set diff = actual - forecast %}
+            {{ diff | round(2) }}
+          {% else %}
+            0
+          {% endif %}
+        unit_of_measurement: "kWh"
+
+      - name: "EMS v2: Solcast today sum"
+        unique_id: ems_v2_solcast_today_sum
+        unit_of_measurement: "kWh"
+        state: >
+          {% set today = state_attr('sensor.ems_v2_solcast_hourly_forecast', 'today') %}
+          {% if today %}
+            {{ today.values() | list | sum | round(2) }}
+          {% else %}
+            0
+          {% endif %}
+
+      - name: "EMS v2: Hourly tracking"
+        unique_id: ems_v2_hourly_tracking
+        state: >
+          {% set today = state_attr('sensor.ems_v2_solcast_hourly_forecast', 'today') %}
+          {% set actual = states('sensor.emma_pv_yield_today') | float(0) %}
+          {% set hour = now().hour %}
+          {% if today and hour > 5 %}
+            {% set expected = namespace(sum=0) %}
+            {% for h in range(hour + 1) %}
+              {% set key = '%02d' | format(h) %}
+              {% set expected.sum = expected.sum + (today.get(key, 0) | float(0)) %}
+            {% endfor %}
+            {% if expected.sum > 0.1 %}
+              {% set diff = actual - expected.sum %}
+              {% if diff >= 0 %}+{% endif %}{{ diff | round(2) }} kWh
+            {% else %}
+              waiting
+            {% endif %}
+          {% else %}
+            night
+          {% endif %}
+
+      - name: "EMS v2: Expected by now"
+        unique_id: ems_v2_expected_by_now
+        unit_of_measurement: "kWh"
+        state: >
+          {% set today = state_attr('sensor.ems_v2_solcast_hourly_forecast', 'today') %}
+          {% set hour = now().hour %}
+          {% if today and hour > 5 %}
+            {% set expected = namespace(sum=0) %}
+            {% for h in range(hour + 1) %}
+              {% set key = '%02d' | format(h) %}
+              {% set expected.sum = expected.sum + (today.get(key, 0) | float(0)) %}
+            {% endfor %}
+            {{ expected.sum | round(2) }}
+          {% else %}
+            0
+          {% endif %}
+
+      - name: "EMS v2: Tracking accuracy"
+        unique_id: ems_v2_tracking_accuracy
+        unit_of_measurement: "%"
+        state: >
+          {% set expected = states('sensor.ems_v2_expected_by_now') | float(0) %}
+          {% set actual = states('sensor.emma_pv_yield_today') | float(0) %}
+          {% if expected > 0.5 and actual >= 0 %}
+            {% set error = ((actual - expected) / expected * 100) | abs %}
+            {{ (100 - [error, 100] | min) | round(1) }}
+          {% else %}
+            0
+          {% endif %}
+
+  - binary_sensor:
+      - name: "EMS v2: Grid charge needed"
+        unique_id: ems_v2_grid_charge_needed
+        state: >
+          {% set energy = states('sensor.ems_v2_energy_to_charge') | float(0) %}
+          {% set projected_soc = states('sensor.ems_v2_soc_at_06_00_if_no_charge') | float(100) %}
+          {% set required_soc = states('sensor.ems_v2_required_soc_at_06_00') | float(15) %}
+          {{ energy > 0.3 and (projected_soc + 0.2) < required_soc }}
+
+      - name: "EMS v2: Time to start charging"
+        unique_id: ems_v2_time_to_start_charging
+        state: >
+          {% set scheduled = states('input_text.ems_v2_scheduled_start_time') %}
+          {% set charge_needed = is_state('binary_sensor.ems_v2_grid_charge_needed', 'on') %}
+          {% set window_open = is_state('binary_sensor.ems_v2_charge_window_open', 'on') %}
+          {% if not charge_needed or not window_open %}
+            false
+          {% else %}
+            {% set candidate = scheduled %}
+            {% if candidate in ['none', 'unknown', 'unavailable', ''] %}
+              {% set candidate = states('sensor.ems_v2_optimal_charge_start_time') %}
+            {% endif %}
+            {% set parts = candidate.split(':') %}
+            {% if parts | length == 2 %}
+              {% set sh = parts[0] | int(22) %}
+              {% set sm = parts[1] | int(0) %}
+              {% set now_total = now().hour * 60 + now().minute %}
+              {% set start_total = sh * 60 + sm %}
+              {% set now_norm = (now_total - 22 * 60) % 1440 %}
+              {% set start_norm = (start_total - 22 * 60) % 1440 %}
+              {{ now_norm >= start_norm }}
+            {% else %}
+              false
+            {% endif %}
+          {% endif %}
+
+      - name: "EMS v2: Weekend cheap tariff block"
+        unique_id: ems_v2_weekend_cheap_tariff_block
+        state: >
+          {% set dow = now().weekday() %}
+          {% set h = now().hour %}
+          {{ (dow == 4 and h >= 22) or dow in [5, 6] or (dow == 0 and h < 6) }}
+
+      - name: "EMS v2: Cheap tariff active"
+        unique_id: ems_v2_cheap_tariff_active
+        state: >
+          {% set h = now().hour %}
+          {% set night = h >= 22 or h < 6 %}
+          {% set weekend_block = is_state('binary_sensor.ems_v2_weekend_cheap_tariff_block', 'on') %}
+          {{ night or weekend_block }}
+
+      - name: "EMS v2: Charge window open"
+        unique_id: ems_v2_charge_window_open
+        state: >
+          {% set h = now().hour %}
+          {% set night = h >= 22 or h < 6 %}
+          {% set skip_night = states('sensor.ems_v2_is_weekend_skip_night') | lower == 'true' %}
+          {{ night and not skip_night }}
+
+
+shell_command:
+  ems_save_daily_accuracy: "python3 /config/scripts/save_daily_accuracy.py {{ states('input_number.ems_v2_yesterday_forecast') | float(0) }} {{ states('sensor.emma_pv_yield_today') | float(0) }}"
+
+
+automation:
+  - id: ems_v2_store_target_soc
+    alias: "EMS v2: Store target SOC"
+    mode: single
+    trigger:
+      - platform: time
+        at: "21:55:00"
+    action:
+      - service: input_number.set_value
+        target:
+          entity_id: input_number.ems_v2_last_target_soc
+        data:
+          value: "{{ states('sensor.ems_v2_target_soc') | float(15) }}"
+
+  - id: ems_v2_schedule_charge_time
+    alias: "EMS v2: Schedule charge time at 22:00"
+    mode: single
+    trigger:
+      - platform: time
+        at: "22:00:00"
+    action:
+      - service: input_text.set_value
+        target:
+          entity_id: input_text.ems_v2_scheduled_start_time
+        data:
+          value: >
+            {% if states('sensor.ems_v2_is_weekend_skip_night') | lower == 'true' %}
+              none
+            {% else %}
+              {{ states('sensor.ems_v2_optimal_charge_start_time') }}
+            {% endif %}
+      - service: persistent_notification.create
+        data:
+          title: "EMS: Zaplanowano ladowanie"
+          message: >
+            {% if states('sensor.ems_v2_is_weekend_skip_night') | lower == 'true' %}
+              Noc weekendowa (pt->sob lub sob->nd): ladowanie z sieci pominiete.
+            {% else %}
+              Start: {{ states('sensor.ems_v2_optimal_charge_start_time') }},
+              Target: {{ states('sensor.ems_v2_target_soc') }}%,
+              Energy: {{ states('sensor.ems_v2_energy_to_charge') }} kWh
+            {% endif %}
+
+  - id: ems_v2_reset_schedule
+    alias: "EMS v2: Reset schedule at 06:00"
+    mode: single
+    trigger:
+      - platform: time
+        at: "06:00:00"
+    condition:
+      - condition: state
+        entity_id: binary_sensor.ems_v2_cheap_tariff_active
+        state: "off"
+    action:
+      - service: input_text.set_value
+        target:
+          entity_id: input_text.ems_v2_scheduled_start_time
+        data:
+          value: "none"
+
+  - id: ems_v2_smart_start_charging
+    alias: "EMS v2: Smart start charging"
+    mode: single
+    trigger:
+      - platform: time_pattern
+        minutes: "/5"
+    condition:
+      - condition: state
+        entity_id: binary_sensor.ems_v2_cheap_tariff_active
+        state: "on"
+      - condition: state
+        entity_id: binary_sensor.ems_v2_charge_window_open
+        state: "on"
+      - condition: state
+        entity_id: binary_sensor.ems_v2_grid_charge_needed
+        state: "on"
+      - condition: state
+        entity_id: binary_sensor.ems_v2_time_to_start_charging
+        state: "on"
+      - condition: template
+        value_template: >
+          {% set soc = states('sensor.emma_stan_pojemnosci') | float(0) %}
+          {% set target = states('sensor.ems_v2_target_soc') | float(0) %}
+          {{ soc + 0.2 < target }}
+      - condition: template
+        value_template: >
+          {% set fc = states('sensor.akumulatory_forcible_charge') | lower %}
+          {{ fc in ['idle', 'stopped'] }}
+    action:
+      - service: huawei_solar.forcible_charge_soc
+        data:
+          device_id: "55e0c78b0e3707991869d32edec74c12"
+          target_soc: "{{ [states('input_number.ems_v2_battery_max_soc') | int(95), states('sensor.ems_v2_target_soc') | int(30)] | min }}"
+          power: "{{ states('input_number.ems_v2_max_charge_power_kw') | float(5) * 1000 | int }}"
+      - service: persistent_notification.create
+        data:
+          title: "EMS: Ladowanie z sieci"
+          message: "Forcible charge do {{ [states('input_number.ems_v2_battery_max_soc') | int(95), states('sensor.ems_v2_target_soc') | int(30)] | min }}% @ {{ states('input_number.ems_v2_max_charge_power_kw') }}kW"
+
+  - id: ems_v2_stop_grid_charge
+    alias: "EMS v2: Stop grid charge (06:00)"
+    mode: single
+    trigger:
+      - platform: time
+        at: "06:00:00"
+    condition:
+      - condition: state
+        entity_id: binary_sensor.ems_v2_cheap_tariff_active
+        state: "off"
+    action:
+      - service: huawei_solar.stop_forcible_charge
+        data:
+          device_id: "55e0c78b0e3707991869d32edec74c12"
+      - service: persistent_notification.create
+        data:
+          title: "EMS: Koniec ladowania"
+          message: "Forcible charge zatrzymany o 06:00"
+
+  - id: ems_v2_stop_at_target
+    alias: "EMS v2: Stop when target reached"
+    mode: single
+    trigger:
+      - platform: template
+        value_template: "{{ states('sensor.emma_stan_pojemnosci') | float(0) >= states('sensor.ems_v2_target_soc') | float(100) }}"
+    condition:
+      - condition: state
+        entity_id: binary_sensor.ems_v2_cheap_tariff_active
+        state: "on"
+      - condition: template
+        value_template: >
+          {% set fc = states('sensor.akumulatory_forcible_charge') | lower %}
+          {{ fc not in ['idle', 'stopped', 'unknown', 'unavailable'] }}
+    action:
+      - service: huawei_solar.stop_forcible_charge
+        data:
+          device_id: "55e0c78b0e3707991869d32edec74c12"
+
+  - id: ems_v2_store_tomorrow_forecast
+    alias: "EMS v2: Store tomorrow's forecast at 23:55"
+    mode: single
+    trigger:
+      - platform: time
+        at: "23:55:00"
+    action:
+      - service: input_number.set_value
+        target:
+          entity_id: input_number.ems_v2_yesterday_forecast
+        data:
+          value: "{{ state_attr('sensor.ems_v2_solcast_hourly_forecast', 'tomorrow_total_kwh') | float(0) }}"
+
+  # Capture today's forecast at midnight (from Solcast "today" which is now the new day)
+  - id: ems_v2_capture_today_forecast
+    alias: "EMS v2: Capture today forecast at 00:01"
+    mode: single
+    trigger:
+      - platform: time
+        at: "00:01:00"
+    action:
+      - service: input_number.set_value
+        target:
+          entity_id: input_number.ems_v2_yesterday_forecast
+        data:
+          value: "{{ state_attr('sensor.ems_v2_solcast_hourly_forecast', 'today').values() | list | sum | round(2) if state_attr('sensor.ems_v2_solcast_hourly_forecast', 'today') else 0 }}"
+
+  # Capture today's forecast on HA startup if not already set
+  - id: ems_v2_capture_forecast_on_startup
+    alias: "EMS v2: Capture forecast on startup"
+    mode: single
+    trigger:
+      - platform: homeassistant
+        event: start
+    condition:
+      - condition: template
+        value_template: "{{ states('input_number.ems_v2_yesterday_forecast') | float(0) < 1 }}"
+    action:
+      - delay: 120
+      - service: input_number.set_value
+        target:
+          entity_id: input_number.ems_v2_yesterday_forecast
+        data:
+          value: "{{ state_attr('sensor.ems_v2_solcast_hourly_forecast', 'today').values() | list | sum | round(2) if state_attr('sensor.ems_v2_solcast_hourly_forecast', 'today') else 0 }}"
+
+  - id: ems_v2_save_daily_accuracy
+    alias: "EMS v2: Save daily accuracy at 23:50"
+    mode: single
+    trigger:
+      - platform: time
+        at: "23:50:00"
+    action:
+      - service: shell_command.ems_save_daily_accuracy
+        data: {}
+
+  - id: ems_v2_set_defaults_on_start
+    alias: "EMS v2: Set defaults on startup"
+    mode: single
+    trigger:
+      - platform: homeassistant
+        event: start
+    action:
+      - delay: 30
+      - service: number.set_value
+        target:
+          entity_id: number.akumulatory_maksymalna_moc_ladowania_z_sieci
+        data:
+          value: "{{ states('input_number.ems_v2_max_charge_power_kw') | float(5) * 1000 | int }}"
+      - service: number.set_value
+        target:
+          entity_id: number.akumulatory_lmit_ladowania_z_sieci_soc
+        data:
+          value: "{{ states('input_number.ems_v2_battery_max_soc') | int(90) }}"
+
+
+  - id: ems_v2_sync_inverter_settings
+    alias: "EMS v2: Sync inverter settings"
+    mode: single
+    trigger:
+      - platform: state
+        entity_id:
+          - input_number.ems_v2_max_charge_power_kw
+          - input_number.ems_v2_battery_max_soc
+    action:
+      - service: number.set_value
+        target:
+          entity_id: number.akumulatory_maksymalna_moc_ladowania_z_sieci
+        data:
+          value: "{{ states('input_number.ems_v2_max_charge_power_kw') | float(5) * 1000 | int }}"
+      - service: number.set_value
+        target:
+          entity_id: number.akumulatory_lmit_ladowania_z_sieci_soc
+        data:
+          value: "{{ states('input_number.ems_v2_battery_max_soc') | int(90) }}"
+
+# =====================================================
